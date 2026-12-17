@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>타원의 반사 원리 단계별 증명 시뮬레이션</title>
+  <title>타원의 반사 원리 단계별 증명 및 광원 어긋남 시뮬레이션</title>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -17,6 +17,7 @@
       --red: #dc2626;
       --purple: #7c3aed;
       --amber: #d97706;
+      --teal: #0f766e;
     }
 
     * {
@@ -34,6 +35,10 @@
       flex-direction: column;
       padding: 16px 20px;
       gap: 14px;
+    }
+
+    .hidden {
+      display: none !important;
     }
 
     /* 상단 헤더 */
@@ -106,6 +111,11 @@
       transform: scale(1.06);
     }
 
+    .step-dot.sim-dot.active {
+      background: var(--teal);
+      border-color: var(--teal);
+    }
+
     .btn-full {
       margin-left: 6px;
       padding: 7px 13px;
@@ -127,7 +137,7 @@
     .main-grid {
       flex: 1;
       display: grid;
-      grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.98fr);
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
       gap: 16px;
       min-height: 540px;
     }
@@ -209,15 +219,15 @@
 
     /* 오른쪽 증명 설명 카드 */
     .card-panel {
-      padding: 26px 30px;
+      padding: 24px 28px;
       justify-content: space-between;
-      gap: 18px;
+      gap: 16px;
     }
 
     .card-top {
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 13px;
     }
 
     .step-badge {
@@ -225,26 +235,30 @@
       align-self: flex-start;
       background: var(--primary);
       color: #ffffff;
-      font-size: 0.98rem;
+      font-size: 0.96rem;
       font-weight: 800;
       padding: 5px 14px;
       border-radius: 10px;
       letter-spacing: 0.03em;
     }
 
+    .step-badge.teal {
+      background: var(--teal);
+    }
+
     .card-title {
-      font-size: clamp(1.35rem, 2.05vw, 1.9rem);
+      font-size: clamp(1.32rem, 1.95vw, 1.82rem);
       font-weight: 800;
       color: var(--text);
       line-height: 1.3;
       letter-spacing: -0.02em;
-      padding-bottom: 14px;
+      padding-bottom: 13px;
       border-bottom: 2.5px solid #e2e8f0;
     }
 
     .card-body {
-      font-size: clamp(1.05rem, 1.38vw, 1.32rem);
-      line-height: 1.72;
+      font-size: clamp(1.02rem, 1.32vw, 1.26rem);
+      line-height: 1.68;
       color: #1e293b;
       word-break: keep-all;
     }
@@ -270,6 +284,10 @@
       color: var(--primary);
     }
 
+    .card-body.sim-body li::before {
+      color: var(--teal);
+    }
+
     .seg {
       border-top: 1.7px solid currentColor;
       padding-top: 1px;
@@ -292,12 +310,12 @@
     /* 실시간 수치 강조 박스 */
     .highlight-box {
       border-radius: 14px;
-      padding: 18px 22px;
+      padding: 16px 20px;
       border: 2px solid #93c5fd;
       background: #eff6ff;
-      font-size: clamp(1.02rem, 1.3vw, 1.24rem);
+      font-size: clamp(0.98rem, 1.24vw, 1.18rem);
       font-weight: 700;
-      line-height: 1.75;
+      line-height: 1.68;
       color: var(--text);
       transition: background 0.2s ease, border-color 0.2s ease;
     }
@@ -317,6 +335,35 @@
       border-color: #6ee7b7;
     }
 
+    .highlight-box.teal {
+      background: #f0fdfa;
+      border-color: #5eead4;
+    }
+
+    .rate-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 6px;
+    }
+
+    .rate-bar-track {
+      width: 100%;
+      height: 12px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+
+    .rate-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--green);
+      transition: width 0.12s ease, background 0.2s ease;
+    }
+
     .num {
       font-variant-numeric: tabular-nums;
       color: #0f172a;
@@ -327,6 +374,7 @@
     .accent-purple { color: var(--purple); }
     .accent-amber { color: #b45309; }
     .accent-blue { color: var(--primary); }
+    .accent-teal { color: var(--teal); }
 
     /* 하단 컨트롤 바 */
     .controls-bar {
@@ -338,27 +386,29 @@
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
+      gap: 14px;
       box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
     }
 
     .btn-group {
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
+      gap: 9px;
+      align-items: center;
     }
 
     .ctrl-btn {
-      padding: 12px 20px;
+      padding: 11px 18px;
       border-radius: 12px;
       border: 1.5px solid #cbd5e1;
       background: #e2e8f0;
       color: #0f172a;
-      font-size: 1.02rem;
+      font-size: 0.98rem;
       font-weight: 800;
       cursor: pointer;
       transition: transform 0.08s ease, background 0.15s ease;
       font-family: inherit;
+      white-space: nowrap;
     }
 
     .ctrl-btn:hover:not(:disabled) {
@@ -394,10 +444,22 @@
       background: #fde68a;
     }
 
+    .ctrl-btn.preset {
+      background: #f0fdfa;
+      border-color: #14b8a6;
+      color: #115e59;
+      padding: 9px 13px;
+      font-size: 0.92rem;
+    }
+
+    .ctrl-btn.preset:hover {
+      background: #ccfbf1;
+    }
+
     .sliders-group {
       display: flex;
       flex-wrap: wrap;
-      gap: 16px 26px;
+      gap: 10px 18px;
       align-items: center;
       flex: 1;
       justify-content: flex-end;
@@ -406,14 +468,14 @@
     .slider-wrap {
       display: flex;
       align-items: center;
-      gap: 10px;
-      padding: 8px 14px;
+      gap: 8px;
+      padding: 8px 13px;
       border-radius: 12px;
       background: #f1f5f9;
       border: 1.5px solid transparent;
-      min-width: 280px;
+      min-width: 225px;
       flex: 1;
-      max-width: 390px;
+      max-width: 340px;
       transition: background 0.2s ease, border-color 0.2s ease;
     }
 
@@ -422,8 +484,15 @@
       border-color: #f59e0b;
     }
 
+    .slider-wrap.sim-slider {
+      background: #f0fdfa;
+      border-color: #99f6e4;
+      min-width: 205px;
+      max-width: 290px;
+    }
+
     .slider-wrap label {
-      font-size: 0.98rem;
+      font-size: 0.94rem;
       font-weight: 800;
       white-space: nowrap;
       color: var(--text);
@@ -434,874 +503,7 @@
       height: 7px;
       cursor: pointer;
       accent-color: var(--primary);
+      min-width: 75px;
     }
 
-    .slider-wrap.q-wrap input[type="range"] {
-      accent-color: var(--amber);
-    }
-
-    .slider-val {
-      min-width: 56px;
-      text-align: right;
-      font-weight: 800;
-      font-size: 1rem;
-      font-variant-numeric: tabular-nums;
-      color: var(--text);
-    }
-
-    .kbd-hint {
-      font-size: 0.85rem;
-      color: #64748b;
-      font-weight: 600;
-      text-align: center;
-    }
-
-    @media (max-width: 1020px) {
-      .main-grid {
-        grid-template-columns: 1fr;
-      }
-      .canvas-wrap {
-        min-height: 400px;
-      }
-      .sliders-group {
-        justify-content: flex-start;
-      }
-      .slider-wrap {
-        max-width: none;
-      }
-    }
-  </style>
-</head>
-<body>
-  <!-- 상단 헤더 -->
-  <header class="topbar">
-    <div class="topbar-title">
-      <span>타원의 반사 원리 단계별 증명</span>
-      <span class="eq-pill">x<sup>2</sup>/25 + y<sup>2</sup>/9 = 1  (a = 5, b = 3, c = 4)</span>
-    </div>
-    <div class="topbar-right">
-      <div class="step-dots" id="stepDots" aria-label="단계 선택"></div>
-      <button type="button" class="btn-full" id="btnFull">전체화면</button>
-    </div>
-  </header>
-
-  <!-- 메인 2열 -->
-  <main class="main-grid">
-    <!-- 왼쪽 시뮬레이션 그래프 -->
-    <section class="panel">
-      <div class="canvas-header">
-        <span id="canvasTitle">Step 1 / 6 — 타원과 두 초점</span>
-        <span style="font-size:0.88rem; color:#64748b;">단위: 임의 좌표</span>
-      </div>
-      <div class="canvas-wrap" id="canvasWrap">
-        <canvas id="plotCanvas"></canvas>
-      </div>
-      <div class="legend-bar" id="legendBar"></div>
-    </section>
-
-    <!-- 오른쪽 설명 카드 -->
-    <section class="panel card-panel">
-      <div class="card-top">
-        <span class="step-badge" id="stepBadge">STEP 1 / 6</span>
-        <h2 class="card-title" id="cardTitle"></h2>
-        <div class="card-body" id="cardBody"></div>
-      </div>
-      <div class="highlight-box" id="highlightBox"></div>
-    </section>
-  </main>
-
-  <!-- 하단 조작 바 -->
-  <section class="controls-bar">
-    <div class="btn-group">
-      <button type="button" class="ctrl-btn" id="btnPrev">◀ 이전 단계</button>
-      <button type="button" class="ctrl-btn primary" id="btnNext">다음 단계 ▶</button>
-      <button type="button" class="ctrl-btn qp" id="btnQP">Q = P</button>
-      <button type="button" class="ctrl-btn" id="btnReset">초기화</button>
-    </div>
-    <div class="sliders-group">
-      <div class="slider-wrap">
-        <label for="sliderT">접점 <i>P</i> 위치 (°)</label>
-        <input type="range" id="sliderT" min="45" max="145" step="1" value="120" />
-        <span class="slider-val" id="valT">120°</span>
-      </div>
-      <div class="slider-wrap q-wrap" id="qWrap">
-        <label for="sliderQ">비교점 <i>Q</i> 위치 (<i>s</i>)</label>
-        <input type="range" id="sliderQ" min="-3.5" max="3.5" step="0.1" value="2.0" />
-        <span class="slider-val" id="valQ">2.0</span>
-      </div>
-    </div>
-  </section>
-  <div class="kbd-hint">팁: 발표 중 키보드 <strong>←</strong> / <strong>→</strong> 방향키로 단계를 넘길 수 있습니다.</div>
-
-  <script>
-    (() => {
-      // 타원 기본 매개변수: x²/a² + y²/b² = 1
-      const a = 5.0;
-      const b = 3.0;
-      const c = Math.sqrt(a * a - b * b); // 4.0
-      const F1 = [-c, 0.0];
-      const F2 = [c, 0.0];
-      const TOTAL_STEPS = 6;
-
-      // 좌표계 표시 범위 (수학 좌표)
-      const X_MIN = -8.0, X_MAX = 8.0;
-      const Y_MIN = -5.0, Y_MAX = 11.8;
-
-      const state = {
-        step: 1,
-        tDeg: 120,
-        qS: 2.0,
-      };
-
-      // DOM 참조
-      const canvas = document.getElementById("plotCanvas");
-      const canvasWrap = document.getElementById("canvasWrap");
-      const ctx = canvas.getContext("2d");
-
-      const stepDotsEl = document.getElementById("stepDots");
-      const canvasTitleEl = document.getElementById("canvasTitle");
-      const legendBarEl = document.getElementById("legendBar");
-      const stepBadgeEl = document.getElementById("stepBadge");
-      const cardTitleEl = document.getElementById("cardTitle");
-      const cardBodyEl = document.getElementById("cardBody");
-      const highlightBoxEl = document.getElementById("highlightBox");
-
-      const btnPrev = document.getElementById("btnPrev");
-      const btnNext = document.getElementById("btnNext");
-      const btnQP = document.getElementById("btnQP");
-      const btnReset = document.getElementById("btnReset");
-      const btnFull = document.getElementById("btnFull");
-      const sliderT = document.getElementById("sliderT");
-      const sliderQ = document.getElementById("sliderQ");
-      const valT = document.getElementById("valT");
-      const valQ = document.getElementById("valQ");
-      const qWrap = document.getElementById("qWrap");
-
-      // 상단 단계 버튼 생성
-      for (let i = 1; i <= TOTAL_STEPS; i++) {
-        const dot = document.createElement("button");
-        dot.type = "button";
-        dot.className = "step-dot";
-        dot.textContent = String(i);
-        dot.title = `${i}단계로 이동`;
-        dot.addEventListener("click", () => {
-          state.step = i;
-          render();
-        });
-        stepDotsEl.appendChild(dot);
-      }
-
-      // 벡터·수학 보조 함수
-      const add = (p, q) => [p[0] + q[0], p[1] + q[1]];
-      const sub = (p, q) => [p[0] - q[0], p[1] - q[1]];
-      const mul = (p, s) => [p[0] * s, p[1] * s];
-      const dot = (p, q) => p[0] * q[0] + p[1] * q[1];
-      const norm = (p) => Math.hypot(p[0], p[1]);
-      const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-      const mod360 = (deg) => ((deg % 360) + 360) % 360;
-      const fmt = (v, d = 2) => {
-        const n = Math.abs(v) < 10 ** (-d - 1) ? 0 : v;
-        return n.toFixed(d);
-      };
-
-      function computeGeometry(tDeg, qS) {
-        const t = (tDeg * Math.PI) / 180;
-        const P = [a * Math.cos(t), b * Math.sin(t)];
-
-        // 외향/내향 단위법선벡터
-        let nOut = [P[0] / (a * a), P[1] / (b * b)];
-        const nLen = norm(nOut);
-        nOut = mul(nOut, 1 / nLen);
-        const nIn = mul(nOut, -1);
-
-        // 접선 단위벡터 u (F1 방향 쪽)
-        let u = [-nOut[1], nOut[0]];
-        if (dot(sub(F1, P), u) < 0) u = mul(u, -1);
-
-        // F2의 접선 l 대칭점 F2' 및 수선의 발 H
-        const dSigned = dot(sub(F2, P), nOut);
-        const F2p = sub(F2, mul(nOut, 2 * dSigned));
-        const H = mul(add(F2, F2p), 0.5);
-
-        // 접선 위 비교점 Q
-        const Q = add(P, mul(u, qS));
-
-        const pf1 = norm(sub(P, F1));
-        const pf2 = norm(sub(P, F2));
-        const pf2p = norm(sub(P, F2p));
-        const hf2 = norm(sub(H, F2));
-        const hf2p = norm(sub(H, F2p));
-        const qf1 = norm(sub(Q, F1));
-        const qf2 = norm(sub(Q, F2));
-        const qf2p = norm(sub(Q, F2p));
-
-        const v1 = mul(sub(F1, P), 1 / pf1);
-        const v2 = mul(sub(F2, P), 1 / pf2);
-        const v2p = mul(sub(F2p, P), 1 / pf2p);
-
-        const deg = (rad) => (rad * 180) / Math.PI;
-        const alpha1 = deg(Math.acos(clamp(dot(v1, u), -1, 1)));
-        const alpha2p = deg(Math.acos(clamp(dot(v2p, mul(u, -1)), -1, 1)));
-        const alpha2 = deg(Math.acos(clamp(dot(v2, mul(u, -1)), -1, 1)));
-        const incAngle = deg(Math.acos(clamp(dot(v1, nIn), -1, 1)));
-        const refAngle = deg(Math.acos(clamp(dot(v2, nIn), -1, 1)));
-
-        return {
-          P, nOut, nIn, u, F2p, H, Q,
-          pf1, pf2, pf2p, hf2, hf2p, qf1, qf2, qf2p,
-          v1, v2, v2p,
-          alpha1, alpha2p, alpha2, incAngle, refAngle,
-        };
-      }
-
-      function reflectRaysLeftMirror(numRays = 16) {
-        const rays = [];
-        for (let i = 0; i < numRays; i++) {
-          const phiDeg = 45 + (i * (315 - 45)) / (numRays - 1);
-          const phi = (phiDeg * Math.PI) / 180;
-          const d = [Math.cos(phi), Math.sin(phi)];
-          const A = (d[0] * d[0]) / (a * a) + (d[1] * d[1]) / (b * b);
-          const B = 2 * ((F1[0] * d[0]) / (a * a) + (F1[1] * d[1]) / (b * b));
-          const C = (F1[0] * F1[0]) / (a * a) + (F1[1] * F1[1]) / (b * b) - 1;
-          const lam = (-B + Math.sqrt(B * B - 4 * A * C)) / (2 * A);
-          const hit = add(F1, mul(d, lam));
-          let n = [hit[0] / (a * a), hit[1] / (b * b)];
-          n = mul(n, 1 / norm(n));
-          const r = sub(d, mul(n, 2 * dot(d, n)));
-          const endDist = norm(sub(F2, hit));
-          const end = add(hit, mul(r, endDist));
-          rays.push({ hit, end });
-        }
-        return rays;
-      }
-
-      // 캔버스 좌표 변환 객체
-      let mapper = { toX: (x) => x, toY: (y) => y, scale: 1 };
-
-      function setupCanvas() {
-        const rect = canvasWrap.getBoundingClientRect();
-        const width = Math.max(300, Math.floor(rect.width));
-        const height = Math.max(320, Math.floor(rect.height));
-        const dpr = window.devicePixelRatio || 1;
-        canvas.width = Math.floor(width * dpr);
-        canvas.height = Math.floor(height * dpr);
-        canvas.style.width = `${width}px`;
-        canvas.style.height = `${height}px`;
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-        const pad = 34;
-        const availW = width - pad * 2;
-        const availH = height - pad * 2;
-        const scale = Math.min(availW / (X_MAX - X_MIN), availH / (Y_MAX - Y_MIN));
-        const plotW = (X_MAX - X_MIN) * scale;
-        const plotH = (Y_MAX - Y_MIN) * scale;
-        const offsetX = (width - plotW) / 2;
-        const offsetY = (height - plotH) / 2;
-
-        mapper = {
-          width, height, scale, offsetX, offsetY, plotW, plotH,
-          toX: (mx) => offsetX + (mx - X_MIN) * scale,
-          toY: (my) => offsetY + (Y_MAX - my) * scale,
-        };
-      }
-
-      // 그리기 도구
-      function drawLine(A, B, color, lw = 2, dash = [], alpha = 1) {
-        ctx.save();
-        ctx.globalAlpha = alpha;
-        ctx.strokeStyle = color;
-        ctx.lineWidth = lw;
-        ctx.setLineDash(dash);
-        ctx.lineCap = "round";
-        ctx.beginPath();
-        ctx.moveTo(mapper.toX(A[0]), mapper.toY(A[1]));
-        ctx.lineTo(mapper.toX(B[0]), mapper.toY(B[1]));
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      function drawPoint(P, radiusPx, fillColor, strokeColor = "#ffffff", strokeW = 2) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(mapper.toX(P[0]), mapper.toY(P[1]), radiusPx, 0, Math.PI * 2);
-        ctx.fillStyle = fillColor;
-        ctx.fill();
-        if (strokeW > 0) {
-          ctx.lineWidth = strokeW;
-          ctx.strokeStyle = strokeColor;
-          ctx.stroke();
-        }
-        ctx.restore();
-      }
-
-      function drawPolygon(pts, fillColor, alpha = 0.2) {
-        ctx.save();
-        ctx.globalAlpha = alpha;
-        ctx.fillStyle = fillColor;
-        ctx.beginPath();
-        pts.forEach((p, i) => {
-          const x = mapper.toX(p[0]);
-          const y = mapper.toY(p[1]);
-          if (i === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        });
-        ctx.closePath();
-        ctx.fill();
-        ctx.restore();
-      }
-
-      function drawArrowMid(A, B, color, sizePx = 7) {
-        const mx = (mapper.toX(A[0]) + mapper.toX(B[0])) / 2;
-        const my = (mapper.toY(A[1]) + mapper.toY(B[1])) / 2;
-        const ang = Math.atan2(mapper.toY(B[1]) - mapper.toY(A[1]), mapper.toX(B[0]) - mapper.toX(A[0]));
-        ctx.save();
-        ctx.translate(mx, my);
-        ctx.rotate(ang);
-        ctx.fillStyle = color;
-        ctx.beginPath();
-        ctx.moveTo(sizePx * 0.7, 0);
-        ctx.lineTo(-sizePx * 0.65, -sizePx * 0.5);
-        ctx.lineTo(-sizePx * 0.65, sizePx * 0.5);
-        ctx.closePath();
-        ctx.fill();
-        ctx.restore();
-      }
-
-      function drawTick(A, B, nTicks = 1, length = 0.3, gap = 0.16, color = "#334155", lw = 2.4) {
-        const mid = mul(add(A, B), 0.5);
-        const d = sub(B, A);
-        const dist = norm(d);
-        if (dist < 1e-6) return;
-        const uVec = mul(d, 1 / dist);
-        const perp = [-uVec[1], uVec[0]];
-        for (let i = 0; i < nTicks; i++) {
-          const off = (i - (nTicks - 1) / 2) * gap;
-          const cp = add(mid, mul(uVec, off));
-          const p1 = add(cp, mul(perp, -length / 2));
-          const p2 = add(cp, mul(perp, length / 2));
-          drawLine(p1, p2, color, lw);
-        }
-      }
-
-      // 진짜 아래첨자·프라임이 들어간 라벨 렌더링 (둥근 흰 배경 포함)
-      function drawRichLabel(tokens, mathX, mathY, color = "#0f172a", fontSize = 15) {
-        const clampedX = clamp(mathX, X_MIN + 0.9, X_MAX - 0.9);
-        const clampedY = clamp(mathY, Y_MIN + 0.65, Y_MAX - 0.65);
-        const cx = mapper.toX(clampedX);
-        const cy = mapper.toY(clampedY);
-
-        const fontFamily = '"Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
-        const metrics = tokens.map((tok) => {
-          const sz = tok.sub || tok.sup ? fontSize * 0.72 : fontSize;
-          const style = tok.italic ? "italic " : "";
-          ctx.font = `${style}700 ${sz}px ${fontFamily}`;
-          const w = ctx.measureText(tok.text).width;
-          return { ...tok, sz, style, w };
-        });
-
-        const totalW = metrics.reduce((acc, m) => acc + m.w, 0);
-        const padX = 6, padY = 4;
-        const boxW = totalW + padX * 2;
-        const boxH = fontSize + padY * 2;
-
-        ctx.save();
-        ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
-        ctx.beginPath();
-        ctx.roundRect(cx - boxW / 2, cy - boxH / 2, boxW, boxH, 6);
-        ctx.fill();
-
-        let curX = cx - totalW / 2;
-        ctx.fillStyle = color;
-        ctx.textBaseline = "middle";
-        metrics.forEach((m) => {
-          ctx.font = `${m.style}700 ${m.sz}px ${fontFamily}`;
-          const offsetY = m.sub ? fontSize * 0.25 : m.sup ? -fontSize * 0.26 : 0;
-          ctx.fillText(m.text, curX, cy + offsetY);
-          curX += m.w;
-        });
-        ctx.restore();
-      }
-
-      function drawAngleArc(center, vecA, vecB, radius, color, tokens, textOffset = 0.65) {
-        const angA = mod360((Math.atan2(vecA[1], vecA[0]) * 180) / Math.PI);
-        const angB = mod360((Math.atan2(vecB[1], vecB[0]) * 180) / Math.PI);
-        const diff = mod360(angB - angA + 180) - 180;
-
-        ctx.save();
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 2.8;
-        ctx.beginPath();
-        const steps = 40;
-        for (let i = 0; i <= steps; i++) {
-          const ang = ((angA + (diff * i) / steps) * Math.PI) / 180;
-          const mx = center[0] + radius * Math.cos(ang);
-          const my = center[1] + radius * Math.sin(ang);
-          const x = mapper.toX(mx);
-          const y = mapper.toY(my);
-          if (i === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        }
-        ctx.stroke();
-        ctx.restore();
-
-        const midAng = ((angA + diff / 2) * Math.PI) / 180;
-        // 각도 같음 눈금 표시
-        drawLine(
-          [center[0] + (radius - 0.14) * Math.cos(midAng), center[1] + (radius - 0.14) * Math.sin(midAng)],
-          [center[0] + (radius + 0.14) * Math.cos(midAng), center[1] + (radius + 0.14) * Math.sin(midAng)],
-          color, 2.2
-        );
-
-        const lx = center[0] + (radius + textOffset) * Math.cos(midAng);
-        const ly = center[1] + (radius + textOffset) * Math.sin(midAng);
-        drawRichLabel(tokens, lx, ly, color, 16);
-      }
-
-      function drawGridAndAxes() {
-        const { offsetX, offsetY, plotW, plotH } = mapper;
-        ctx.save();
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(0, 0, mapper.width, mapper.height);
-
-        // 격자
-        ctx.strokeStyle = "rgba(148, 163, 184, 0.35)";
-        ctx.lineWidth = 1;
-        ctx.setLineDash([2, 4]);
-        for (let x = Math.ceil(X_MIN); x <= Math.floor(X_MAX); x += 2) {
-          ctx.beginPath();
-          ctx.moveTo(mapper.toX(x), offsetY);
-          ctx.lineTo(mapper.toX(x), offsetY + plotH);
-          ctx.stroke();
-        }
-        for (let y = Math.ceil(Y_MIN); y <= Math.floor(Y_MAX); y += 2) {
-          ctx.beginPath();
-          ctx.moveTo(offsetX, mapper.toY(y));
-          ctx.lineTo(offsetX + plotW, mapper.toY(y));
-          ctx.stroke();
-        }
-        ctx.setLineDash([]);
-
-        // 좌표축
-        ctx.strokeStyle = "#cbd5e1";
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.moveTo(offsetX, mapper.toY(0));
-        ctx.lineTo(offsetX + plotW, mapper.toY(0));
-        ctx.moveTo(mapper.toX(0), offsetY);
-        ctx.lineTo(mapper.toX(0), offsetY + plotH);
-        ctx.stroke();
-
-        // 눈금 숫자
-        ctx.fillStyle = "#64748b";
-        ctx.font = '600 11px "Pretendard", "Malgun Gothic", sans-serif';
-        ctx.textAlign = "center";
-        ctx.textBaseline = "top";
-        for (let x = -6; x <= 6; x += 2) {
-          if (x === 0) continue;
-          ctx.fillText(String(x), mapper.toX(x), mapper.toY(0) + 5);
-        }
-        ctx.textAlign = "right";
-        ctx.textBaseline = "middle";
-        for (let y = -4; y <= 10; y += 2) {
-          if (y === 0) continue;
-          ctx.fillText(String(y), mapper.toX(0) - 6, mapper.toY(y));
-        }
-
-        // 외곽 테두리
-        ctx.strokeStyle = "#e2e8f0";
-        ctx.lineWidth = 1.2;
-        ctx.strokeRect(offsetX, offsetY, plotW, plotH);
-        ctx.restore();
-      }
-
-      function drawEllipse(leftMirrorOnly = false) {
-        ctx.save();
-        if (leftMirrorOnly) {
-          // 나머지 타원 (점선)
-          ctx.strokeStyle = "#cbd5e1";
-          ctx.lineWidth = 2.2;
-          ctx.setLineDash([7, 6]);
-          ctx.beginPath();
-          for (let i = 0; i <= 360; i++) {
-            const rad = (i * Math.PI) / 180;
-            const x = mapper.toX(a * Math.cos(rad));
-            const y = mapper.toY(b * Math.sin(rad));
-            if (i === 0) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
-          }
-          ctx.stroke();
-
-          // 왼쪽 부분 타원면 거울 (굵은 실선)
-          ctx.setLineDash([]);
-          ctx.strokeStyle = "#1d4ed8";
-          ctx.lineWidth = 5.5;
-          ctx.lineCap = "round";
-          ctx.beginPath();
-          for (let i = 90; i <= 270; i++) {
-            const rad = (i * Math.PI) / 180;
-            const x = mapper.toX(a * Math.cos(rad));
-            const y = mapper.toY(b * Math.sin(rad));
-            if (i === 90) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
-          }
-          ctx.stroke();
-        } else {
-          ctx.strokeStyle = "#1d4ed8";
-          ctx.lineWidth = 3.2;
-          ctx.beginPath();
-          for (let i = 0; i <= 360; i++) {
-            const rad = (i * Math.PI) / 180;
-            const x = mapper.toX(a * Math.cos(rad));
-            const y = mapper.toY(b * Math.sin(rad));
-            if (i === 0) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
-          }
-          ctx.stroke();
-        }
-        ctx.restore();
-      }
-
-      // 하단 범례 HTML 생성
-      function legendItemLine(color, labelHtml, style = "") {
-        return `<span class="legend-item"><span class="legend-line ${style}" style="border-color:${color};"></span>${labelHtml}</span>`;
-      }
-      function legendItemSwatch(color, labelHtml) {
-        return `<span class="legend-item"><span class="legend-swatch" style="background:${color};"></span>${labelHtml}</span>`;
-      }
-
-      function render() {
-        setupCanvas();
-        drawGridAndAxes();
-
-        const step = state.step;
-        const g = computeGeometry(state.tDeg, state.qS);
-        const { P, u, nOut, nIn, F2p, H, Q } = g;
-        const isQeqP = Math.abs(state.qS) < 1e-6;
-
-        // UI 동기화
-        valT.textContent = `${state.tDeg}°`;
-        valQ.textContent = fmt(state.qS, 1);
-        btnPrev.disabled = step === 1;
-        btnNext.disabled = step === TOTAL_STEPS;
-        qWrap.classList.toggle("highlight-q", step === 4);
-        stepDotsEl.querySelectorAll(".step-dot").forEach((el, idx) => {
-          el.classList.toggle("active", idx + 1 === step);
-        });
-
-        // 타원 그리기
-        drawEllipse(step === 6);
-
-        // Step 1~5: 선분 PF1, PF2
-        if (step <= 5) {
-          drawLine(F1, P, "#ef4444", 3.1);
-          drawLine(P, F2, "#10b981", 3.1);
-        }
-
-        // Step 2~5: 접선 l
-        if (step >= 2 && step <= 5) {
-          drawLine(add(P, mul(u, -12)), add(P, mul(u, 12)), "#334155", 2.4);
-          const lPos = add(add(P, mul(u, 3.6)), mul(nOut, 0.55));
-          drawRichLabel([{ text: "l", italic: true }], lPos[0], lPos[1], "#334155", 16);
-        }
-
-        // Step 3~5: 대칭점 F2', 수선의 발 H, 합동 삼각형
-        if (step >= 3 && step <= 5) {
-          const triAlpha = step === 3 ? 0.24 : 0.11;
-          drawPolygon([P, H, F2], "#10b981", triAlpha);
-          drawPolygon([P, H, F2p], "#8b5cf6", triAlpha);
-
-          drawLine(F2, F2p, "#7c3aed", 2.0, [6, 5]);
-          drawLine(P, F2p, "#7c3aed", 2.7, [7, 5]);
-
-          // 직각 기호
-          const sq = 0.45;
-          drawLine(add(H, mul(u, sq)), add(H, mul(add(u, nIn), sq)), "#6d28d9", 2.0);
-          drawLine(add(H, mul(nIn, sq)), add(H, mul(add(u, nIn), sq)), "#6d28d9", 2.0);
-
-          if (step === 3) {
-            drawTick(H, F2, 1, 0.34, 0.16, "#6d28d9", 2.5);
-            drawTick(H, F2p, 1, 0.34, 0.16, "#6d28d9", 2.5);
-            drawTick(P, F2, 2, 0.34, 0.16, "#059669", 2.5);
-            drawTick(P, F2p, 2, 0.34, 0.16, "#6d28d9", 2.5);
-          }
-
-          drawPoint(H, 4.8, "#6d28d9");
-          drawPoint(F2p, 6.8, "#7c3aed");
-
-          const hPos = add(H, mul(u, -0.62));
-          drawRichLabel([{ text: "H", italic: true }], hPos[0], hPos[1], "#6d28d9", 15);
-          drawRichLabel(
-            [
-              { text: "F", italic: true },
-              { text: "2", sub: true },
-              { text: "′" },
-              { text: `(${fmt(F2p[0], 1)}, ${fmt(F2p[1], 1)})` },
-            ],
-            F2p[0], F2p[1] + 0.78, "#6d28d9", 14.5
-          );
-        }
-
-        // Step 4: 최단 직선 F1-P-F2' 및 임의의 점 Q
-        if (step === 4) {
-          drawLine(F1, F2p, "#ec4899", 3.6, [], 0.45);
-          if (!isQeqP) {
-            drawLine(F1, Q, "#d97706", 2.6, [8, 4, 2, 4]);
-            drawLine(Q, F2p, "#d97706", 2.6, [8, 4, 2, 4]);
-            drawLine(Q, F2, "#f59e0b", 2.0, [3, 4]);
-          }
-          drawPoint(Q, 7.6, isQeqP ? "#059669" : "#d97706");
-          if (isQeqP) {
-            const pPos = add(add(P, mul(nOut, 0.85)), mul(u, 0.35));
-            drawRichLabel(
-              [{ text: "P", italic: true }, { text: " = " }, { text: "Q", italic: true }, { text: " (최솟값!)" }],
-              pPos[0], pPos[1], "#047857", 15
-            );
-          } else {
-            const qPos = add(Q, mul(nIn, 0.82));
-            drawRichLabel([{ text: "Q", italic: true }], qPos[0], qPos[1], "#b45309", 16);
-          }
-        }
-
-        // Step 5: 법선 및 α1, α2', α2 각도
-        if (step === 5) {
-          drawLine(F1, F2p, "#ec4899", 2.4, [], 0.38);
-          drawLine(P, add(P, mul(nIn, 3.2)), "#0284c7", 2.4, [3, 5]);
-          drawAngleArc(P, g.v1, u, 1.28, "#ef4444", [{ text: "α", italic: true }, { text: "1", sub: true }], 0.68);
-          drawAngleArc(P, g.v2p, mul(u, -1), 1.28, "#7c3aed", [{ text: "α", italic: true }, { text: "2", sub: true }, { text: "′" }], 0.72);
-          drawAngleArc(P, g.v2, mul(u, -1), 1.28, "#10b981", [{ text: "α", italic: true }, { text: "2", sub: true }], 0.68);
-        }
-
-        // Step 6: 다중 광선 반사 (부분 타원면 집광 거울)
-        if (step === 6) {
-          const rays = reflectRaysLeftMirror(16);
-          rays.forEach(({ hit, end }, idx) => {
-            drawLine(F1, hit, "#ef4444", 1.9, [], 0.78);
-            drawLine(hit, end, "#10b981", 1.9, [], 0.78);
-            if (idx % 3 === 0) {
-              drawArrowMid(F1, hit, "#dc2626", 6.5);
-              drawArrowMid(hit, end, "#059669", 6.5);
-            }
-          });
-        }
-
-        // 두 초점 & 점 P 마커 및 라벨 (맨 위 레이어)
-        drawPoint(F1, 7.2, "#ef4444");
-        drawPoint(F2, 7.2, "#10b981");
-        drawRichLabel([{ text: "F", italic: true }, { text: "1", sub: true }, { text: "(-4, 0)" }], F1[0], F1[1] - 0.92, "#dc2626", 14.5);
-        drawRichLabel([{ text: "F", italic: true }, { text: "2", sub: true }, { text: "(4, 0)" }], F2[0], F2[1] - 0.92, "#059669", 14.5);
-
-        if (step <= 5) {
-          drawPoint(P, 7.0, "#0f172a");
-          if (!(step === 4 && isQeqP)) {
-            const pPos = add(add(P, mul(nOut, 0.85)), mul(u, 0.35));
-            drawRichLabel(
-              [{ text: "P", italic: true }, { text: `(${fmt(P[0], 1)}, ${fmt(P[1], 1)})` }],
-              pPos[0], pPos[1], "#0f172a", 14.5
-            );
-          }
-        }
-
-        // 범례 & 오른쪽 설명 카드 업데이트
-        const pf1 = g.pf1, pf2 = g.pf2, pf2p = g.pf2p;
-        const qf1 = g.qf1, qf2p = g.qf2p;
-        const signY = P[1] >= 0 ? "+" : "−";
-        const coefX = fmt(P[0] / (a * a), 3);
-        const coefY = fmt(Math.abs(P[1] / (b * b)), 3);
-
-        stepBadgeEl.textContent = `STEP ${step} / ${TOTAL_STEPS}`;
-        highlightBoxEl.className = "highlight-box";
-
-        if (step === 1) {
-          canvasTitleEl.textContent = "Step 1 / 6 — 타원과 두 초점";
-          legendBarEl.innerHTML =
-            legendItemLine("#ef4444", '<span class="seg">PF<sub>1</sub></span> (입사 경로)') +
-            legendItemLine("#10b981", '<span class="seg">PF<sub>2</sub></span> (반사 경로)');
-          cardTitleEl.innerHTML = "임의의 타원과 초점 F<sub>1</sub>, F<sub>2</sub>, 점 P";
-          cardBodyEl.innerHTML = `
-            <p>먼저 임의의 타원을 하나 그리고, 두 초점을 F<sub>1</sub>, F<sub>2</sub>, 타원 위의 임의의 한 점을 <i>P</i>라고 하겠습니다.</p>
-            <p style="margin-top:12px;">타원의 정의에 따라 점 <i>P</i>에서 두 초점까지의 거리 합은 항상 장축의 길이(2<i>a</i> = 10)로 일정합니다.</p>`;
-          highlightBoxEl.innerHTML = `
-            <span class="accent-red"><span class="seg">PF<sub>1</sub></span> = <span class="num">${fmt(pf1)}</span></span>
-               
-            <span class="accent-green"><span class="seg">PF<sub>2</sub></span> = <span class="num">${fmt(pf2)}</span></span><br/>
-            <span class="seg">PF<sub>1</sub></span> + <span class="seg">PF<sub>2</sub></span> = <span class="num">${fmt(pf1 + pf2)}</span>  (= 장축 2<i>a</i>)<br/>
-            <span class="accent-blue">▶ 슬라이더로 <i>P</i>를 옮겨도 합은 10.00 고정</span>`;
-        } else if (step === 2) {
-          canvasTitleEl.textContent = "Step 2 / 6 — 접선 l (작은 평면 거울)";
-          legendBarEl.innerHTML =
-            legendItemLine("#ef4444", '<span class="seg">PF<sub>1</sub></span>') +
-            legendItemLine("#10b981", '<span class="seg">PF<sub>2</sub></span>') +
-            legendItemLine("#334155", "접선 <i>l</i> (평면 거울)");
-          cardTitleEl.innerHTML = "점 <i>P</i>에서의 타원의 접선 <i>l</i>";
-          cardBodyEl.innerHTML = `
-            <p>이 점 <i>P</i> 위에서의 타원의 접선 <i>l</i>을 그려 보면 왼쪽 그림과 같습니다.</p>
-            <p style="margin-top:12px;">빛이 곡면 위의 한 점 <i>P</i>에서 반사될 때, 이 접선 <i>l</i>을 아주 작은 평면 거울로 볼 수 있습니다.</p>`;
-          highlightBoxEl.innerHTML = `
-            [접선 <i>l</i>의 방정식]<br/>
-            <span class="num">(${coefX})<i>x</i> ${signY} (${coefY})<i>y</i> = 1</span><br/>
-            <span class="accent-blue">▶ <i>P</i>를 제외한 접선 위 점은 모두 타원 바깥</span>`;
-        } else if (step === 3) {
-          canvasTitleEl.textContent = "Step 3 / 6 — 대칭이동과 SAS 합동";
-          legendBarEl.innerHTML =
-            legendItemLine("#ef4444", '<span class="seg">PF<sub>1</sub></span>') +
-            legendItemLine("#10b981", '<span class="seg">PF<sub>2</sub></span>') +
-            legendItemLine("#7c3aed", '<span class="seg">PF<sub>2</sub>′</span>', "dashed") +
-            legendItemSwatch("rgba(16,185,129,0.5)", "△PHF<sub>2</sub>") +
-            legendItemSwatch("rgba(139,92,246,0.5)", "△PHF<sub>2</sub>′");
-          cardTitleEl.innerHTML = "F<sub>2</sub> 대칭이동과 두 삼각형의 합동";
-          cardBodyEl.innerHTML = `
-            <p>접선 <i>l</i>에 대하여 F<sub>2</sub>를 대칭이동해 생기는 점을 F<sub>2</sub>′, F<sub>2</sub>에서 접선에 내린 수선의 발을 <i>H</i>라고 하겠습니다.</p>
-            <ul>
-              <li><span class="seg">PH</span> 공통,  ∠PHF<sub>2</sub> = ∠PHF<sub>2</sub>′ = 90°</li>
-              <li><span class="seg">HF<sub>2</sub></span> = <span class="seg">HF<sub>2</sub>′</span> (대칭이동)</li>
-              <li>∴ △PHF<sub>2</sub> ≡ △PHF<sub>2</sub>′ (SAS 합동)</li>
-            </ul>`;
-          highlightBoxEl.classList.add("purple");
-          highlightBoxEl.innerHTML = `
-            합동이므로 대응변의 길이가 같습니다!<br/>
-            <span class="accent-green"><span class="seg">PF<sub>2</sub></span> = <span class="num">${fmt(pf2)}</span></span>
-             = 
-            <span class="accent-purple"><span class="seg">PF<sub>2</sub>′</span> = <span class="num">${fmt(pf2p)}</span></span><br/>
-            <span class="seg">HF<sub>2</sub></span> = <span class="num">${fmt(g.hf2)}</span>
-             = 
-            <span class="seg">HF<sub>2</sub>′</span> = <span class="num">${fmt(g.hf2p)}</span>`;
-        } else if (step === 4) {
-          canvasTitleEl.textContent = "Step 4 / 6 — 점 Q로 최단거리·일직선 증명";
-          legendBarEl.innerHTML =
-            legendItemLine("#ec4899", "직선 F<sub>1</sub>-P-F<sub>2</sub>′ (최단)") +
-            legendItemLine("#d97706", "우회 경로 F<sub>1</sub>-Q-F<sub>2</sub>′", "dashdot") +
-            legendItemLine("#7c3aed", '<span class="seg">PF<sub>2</sub>′</span>', "dashed");
-          cardTitleEl.innerHTML = "점 <i>Q</i>를 이용한 최단거리·일직선 증명";
-          cardBodyEl.innerHTML = `
-            <p>접선 <i>l</i> 위의 임의의 점 <i>Q</i>를 잡으면 대칭성에 의해 <span class="seg">QF<sub>2</sub></span> = <span class="seg">QF<sub>2</sub>′</span> 입니다.</p>
-            <ul>
-              <li><i>Q</i> ≠ <i>P</i> (타원 밖): <span class="seg">QF<sub>1</sub></span> + <span class="seg">QF<sub>2</sub>′</span> > 2<i>a</i></li>
-              <li><i>Q</i> = <i>P</i> (타원 위): <span class="seg">QF<sub>1</sub></span> + <span class="seg">QF<sub>2</sub>′</span> = 2<i>a</i> (최솟값)</li>
-            </ul>
-            <p style="margin-top:10px;">최솟값일 때 <i>Q</i>, F<sub>1</sub>, F<sub>2</sub>′는 한 직선 위에 놓이고, 이때 <i>Q</i> = <i>P</i>이므로 <strong><i>P</i>, F<sub>1</sub>, F<sub>2</sub>′는 한 직선 위에 위치합니다.</strong></p>`;
-
-          if (isQeqP) {
-            highlightBoxEl.classList.add("green");
-            highlightBoxEl.innerHTML = `
-              <i>P</i> 경로 (<span class="seg">PF<sub>1</sub></span>+<span class="seg">PF<sub>2</sub>′</span>) = <span class="num">${fmt(pf1 + pf2p)}</span><br/>
-              <i>Q</i> 경로 (<span class="seg">QF<sub>1</sub></span>+<span class="seg">QF<sub>2</sub>′</span>) = <span class="num">${fmt(qf1 + qf2p)}</span><br/>
-              <span class="accent-green">★ <i>Q</i> = <i>P</i>! 장축(2<i>a</i> = 10)으로 최솟값 달성</span>`;
-          } else {
-            highlightBoxEl.classList.add("amber");
-            highlightBoxEl.innerHTML = `
-              <i>P</i> 경로 (<span class="seg">PF<sub>1</sub></span>+<span class="seg">PF<sub>2</sub>′</span>) = <span class="num">${fmt(pf1 + pf2p)}</span><br/>
-              <i>Q</i> 경로 (<span class="seg">QF<sub>1</sub></span>+<span class="seg">QF<sub>2</sub>′</span>) = <span class="num">${fmt(qf1 + qf2p)}</span><br/>
-              <span class="accent-amber">▶ <i>Q</i> 경로가 <span class="num">${fmt(qf1 + qf2p - 2 * a)}</span> 더 깁니다 ('Q = P' 클릭)</span>`;
-          }
-        } else if (step === 5) {
-          canvasTitleEl.textContent = "Step 5 / 6 — 입사각 = 반사각 증명 완료";
-          legendBarEl.innerHTML =
-            legendItemLine("#ef4444", "α<sub>1</sub> (입사 쪽 각)") +
-            legendItemLine("#7c3aed", "α<sub>2</sub>′ (맞꼭지각)") +
-            legendItemLine("#10b981", "α<sub>2</sub> (반사 쪽 각)") +
-            legendItemLine("#0284c7", "법선 (접선⊥)", "dashdot");
-          cardTitleEl.innerHTML = "각도 일치 (α<sub>1</sub> = α<sub>2</sub>) · 증명 완료";
-          cardBodyEl.innerHTML = `
-            <ul>
-              <li>△PHF<sub>2</sub> ≡ △PHF<sub>2</sub>′ 합동이므로 그림에서 <strong>α<sub>2</sub> = α<sub>2</sub>′</strong> 입니다.</li>
-              <li><i>P</i>, F<sub>1</sub>, F<sub>2</sub>′가 한 직선 위에 있으므로 맞꼭지각으로 <strong>α<sub>2</sub>′ = α<sub>1</sub></strong> 입니다.</li>
-              <li>따라서 <strong>α<sub>1</sub> = α<sub>2</sub></strong> 가 성립하여, F<sub>1</sub>에서 입사한 빛이 F<sub>2</sub>로 향함이 증명됩니다.</li>
-            </ul>`;
-          highlightBoxEl.classList.add("green");
-          highlightBoxEl.innerHTML = `
-            <span class="accent-red">α<sub>1</sub> = <span class="num">${fmt(g.alpha1, 1)}°</span></span>
-              
-            <span class="accent-purple">α<sub>2</sub>′ = <span class="num">${fmt(g.alpha2p, 1)}°</span></span>
-              
-            <span class="accent-green">α<sub>2</sub> = <span class="num">${fmt(g.alpha2, 1)}°</span></span><br/>
-            법선 기준 입사각·반사각도 동일<br/>
-            (90° − α<sub>1</sub> = 90° − α<sub>2</sub> = <span class="num">${fmt(g.incAngle, 1)}°</span>)`;
-        } else {
-          canvasTitleEl.textContent = "Step 6 / 6 — EUV 부분 타원면 거울 적용";
-          legendBarEl.innerHTML =
-            legendItemLine("#1d4ed8", "부분 타원면 거울") +
-            legendItemLine("#cbd5e1", "타원의 나머지 부분", "dashed") +
-            legendItemLine("#ef4444", "입사 EUV (F<sub>1</sub>)") +
-            legendItemLine("#10b981", "반사 EUV (→F<sub>2</sub>)");
-          cardTitleEl.innerHTML = "결론: EUV 부분 타원면 거울 적용";
-          cardBodyEl.innerHTML = `
-            <p>점 <i>P</i>를 타원 위의 어디로 옮겨도 입사각과 반사각이 항상 같습니다.</p>
-            <p style="margin-top:12px;">따라서 F<sub>1</sub>(주석 방울 플라즈마 광원)에서 사방으로 퍼져 나온 극자외선(EUV)은 왼쪽 부분 타원면 거울에 반사된 뒤 예외 없이 F<sub>2</sub> 한 점으로 모이게 됩니다.</p>`;
-          highlightBoxEl.innerHTML = `
-            <span class="accent-blue">★ 증명 완료: 타원의 반사 원리</span><br/>
-            한 초점(F<sub>1</sub>) → 거울 반사 → 다른 초점(F<sub>2</sub>)<br/>
-            ▶ '이전 단계'나 슬라이더로 다른 점도 검증 가능`;
-        }
-      }
-
-      // 이벤트 연결
-      btnPrev.addEventListener("click", () => {
-        if (state.step > 1) {
-          state.step--;
-          render();
-        }
-      });
-
-      btnNext.addEventListener("click", () => {
-        if (state.step < TOTAL_STEPS) {
-          state.step++;
-          render();
-        }
-      });
-
-      btnQP.addEventListener("click", () => {
-        state.step = 4;
-        state.qS = 0.0;
-        sliderQ.value = "0.0";
-        render();
-      });
-
-      btnReset.addEventListener("click", () => {
-        state.step = 1;
-        state.tDeg = 120;
-        state.qS = 2.0;
-        sliderT.value = "120";
-        sliderQ.value = "2.0";
-        render();
-      });
-
-      sliderT.addEventListener("input", (e) => {
-        state.tDeg = Number(e.target.value);
-        render();
-      });
-
-      sliderQ.addEventListener("input", (e) => {
-        state.qS = Number(e.target.value);
-        render();
-      });
-
-      btnFull.addEventListener("click", () => {
-        if (!document.fullscreenElement) {
-          document.documentElement.requestFullscreen?.();
-        } else {
-          document.exitFullscreen?.();
-        }
-      });
-
-      document.addEventListener("fullscreenchange", () => {
-        btnFull.textContent = document.fullscreenElement ? "창 모드" : "전체화면";
-        render();
-      });
-
-      window.addEventListener("keydown", (e) => {
-        if (e.target.tagName === "INPUT") return;
-        if (e.key === "ArrowRight" && state.step < TOTAL_STEPS) {
-          state.step++;
-          render();
-        } else if (e.key === "ArrowLeft" && state.step > 1) {
-          state.step--;
-          render();
-        }
-      });
-
-      window.addEventListener("resize", render);
-      render();
-    })();
-  </script>
-</body>
-</html>
+    .slider-wrap.q-wrap
